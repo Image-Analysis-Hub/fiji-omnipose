@@ -4,6 +4,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 import org.apposed.appose.TaskEvent;
+import org.scijava.Cancelable;
 import org.scijava.ui.config.fiji.ApposeUtils;
 import org.scijava.ui.config.fiji.ConfigFijiPluginPreviewable;
 import org.scijava.ui.config.fiji.listeners.FijiApposeProgressListener;
@@ -20,7 +21,7 @@ import net.imglib2.omnipose.OmniposeRunner;
 import net.imglib2.omnipose.OmniposeRunnerWrapper;
 import net.imglib2.type.numeric.integer.UnsignedShortType;
 
-public class OmniposePlugin extends ConfigFijiPluginPreviewable< OmniposeConfig >
+public class OmniposePlugin extends ConfigFijiPluginPreviewable< OmniposeConfig > implements Cancelable
 {
 
 	private OmniposeRunner runner;
@@ -79,12 +80,15 @@ public class OmniposePlugin extends ConfigFijiPluginPreviewable< OmniposeConfig 
 	{
 		progress.clear();
 		final long startTime = System.currentTimeMillis();
+		canceled = false;
+		cancelReason = null;
 		// Store the ROI in the source image for later.
 		final Roi roi = imp.getRoi();
 
 		// -1 means unknown.
 		long nObjects = -1;
 		long nTimePoints = 1;
+		OmniposeOutput< UnsignedShortType > oo = null;
 
 		try
 		{
@@ -120,7 +124,6 @@ public class OmniposePlugin extends ConfigFijiPluginPreviewable< OmniposeConfig 
 
 			// Exec.
 			final long nt = inputAxes.nTimePoints( img );
-			final OmniposeOutput< UnsignedShortType > oo;
 			final UnsignedShortType outputType = new UnsignedShortType();
 			if ( nt > 1 )
 			{
@@ -132,7 +135,7 @@ public class OmniposePlugin extends ConfigFijiPluginPreviewable< OmniposeConfig 
 					// Shown while the NEXT one runs.
 					final long shown = Math.min( Math.round( d * nT ) + 1, nT );
 					progress.message( String.format( "Segmenting time point %d of %d.", shown, nT ) );
-				} );
+				}, this::isCanceled );
 				progress.message( String.format( "Segmenting time point 1 of %d.", nT ) );
 				try
 				{
@@ -186,6 +189,18 @@ public class OmniposePlugin extends ConfigFijiPluginPreviewable< OmniposeConfig 
 			// Restore the ROI in the source image.
 			imp.setRoi( roi );
 			progress.clear();
+			if ( isCanceled() )
+			{
+				if ( oo != null )
+				{
+					// Partial results were shown above.
+					final long done = oo.labels.dimension( oo.labels.numDimensions() - 1 );
+					progress.message( String.format( "Canceled: showing %d of %d time points.", done, nTimePoints ) );
+				}
+				else
+					progress.message( "Canceled." );
+				return;
+			}
 			final long endTime2 = System.currentTimeMillis();
 			if ( nObjects >= 0 && nTimePoints > 1 )
 				progress.message( String.format( "Omnipose done in %.1f s, %d objects in total across %d time points.", ( endTime2 - startTime ) / 1000., nObjects, nTimePoints ) );
@@ -219,5 +234,35 @@ public class OmniposePlugin extends ConfigFijiPluginPreviewable< OmniposeConfig 
 			}
 		} );
 		return ui;
+	}
+
+	// CANCELABLE methods
+
+	/** Whether the run was canceled via the Stop button. */
+	private volatile boolean canceled;
+
+	/** The reason for the cancelation, or null if not canceled. */
+	private volatile String cancelReason;
+
+	@Override
+	public boolean isCanceled()
+	{
+		return canceled;
+	}
+
+	@Override
+	public void cancel( final String reason )
+	{
+		// Previews are not cancelable.
+		if ( reason != null && reason.toLowerCase().contains( "preview" ) )
+			return;
+		canceled = true;
+		cancelReason = reason;
+	}
+
+	@Override
+	public String getCancelReason()
+	{
+		return cancelReason;
 	}
 }
