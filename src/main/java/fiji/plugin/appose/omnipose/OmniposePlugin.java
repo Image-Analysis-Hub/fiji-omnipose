@@ -1,6 +1,9 @@
 package fiji.plugin.appose.omnipose;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
+import org.apposed.appose.TaskEvent;
 import org.scijava.ui.config.fiji.ApposeUtils;
 import org.scijava.ui.config.fiji.ConfigFijiPluginPreviewable;
 import org.scijava.ui.config.fiji.listeners.FijiApposeProgressListener;
@@ -25,6 +28,14 @@ public class OmniposePlugin extends ConfigFijiPluginPreviewable< OmniposeConfig 
 	private String previousTorchVersion;
 
 	private FijiApposeProgressListener listener;
+
+	/**
+	 * Whether a time series is being processed. While true, the per-frame
+	 * messages of the Python script are suppressed: they would flash for less
+	 * than a second between the wrapper's time-point messages, and the wrapper
+	 * reports progress itself. Cold-start messages still get through.
+	 */
+	private final AtomicBoolean seriesRun = new AtomicBoolean( false );
 
 	protected OmniposeParameters toParams( final OmniposeConfig config )
 	{
@@ -71,6 +82,10 @@ public class OmniposePlugin extends ConfigFijiPluginPreviewable< OmniposeConfig 
 		// Store the ROI in the source image for later.
 		final Roi roi = imp.getRoi();
 
+		// -1 means unknown.
+		long nObjects = -1;
+		long nTimePoints = 1;
+
 		try
 		{
 			// Convert config to Cellpose parameters.
@@ -80,7 +95,14 @@ public class OmniposePlugin extends ConfigFijiPluginPreviewable< OmniposeConfig 
 			if ( runner == null || !params.torchVersion.equals( previousTorchVersion ) )
 			{
 				listener = new FijiApposeProgressListener( progress );
-				runner = OmniposeRunner.create( listener, listener, params.torchVersion );
+				final FijiApposeProgressListener l = listener;
+				final Consumer< TaskEvent > filteredListener = event -> {
+					final String m = event.message;
+					if ( seriesRun.get() && m != null && ( m.startsWith( "Segmenting..." ) || m.startsWith( "Segmentation done" ) ) )
+						return;
+					l.accept( event );
+				};
+				runner = OmniposeRunner.create( listener, filteredListener, params.torchVersion );
 				runner.init();
 				previousTorchVersion = params.torchVersion;
 			}
@@ -98,15 +120,28 @@ public class OmniposePlugin extends ConfigFijiPluginPreviewable< OmniposeConfig 
 
 			// Exec.
 			final long nt = inputAxes.nTimePoints( img );
-			final long nz = inputAxes.nZ( img );
 			final OmniposeOutput< UnsignedShortType > oo;
 			final UnsignedShortType outputType = new UnsignedShortType();
-			if ( nt > 1 && nz > 1 )
+			if ( nt > 1 )
 			{
-				// Do we have a 5D image? If yes we process time-point by
-				// time-point.
-				final OmniposeRunnerWrapper wrapper = new OmniposeRunnerWrapper( runner, d -> progress.set( d ) );
-				oo = wrapper.run( img, inputAxes, outputType, params );
+				// We have a time series: we process time-point by time-point
+				final long nT = nt;
+				seriesRun.set( true );
+				final OmniposeRunnerWrapper wrapper = new OmniposeRunnerWrapper( runner, d -> {
+					progress.set( d );
+					// Shown while the NEXT one runs.
+					final long shown = Math.min( Math.round( d * nT ) + 1, nT );
+					progress.message( String.format( "Segmenting time point %d of %d.", shown, nT ) );
+				} );
+				progress.message( String.format( "Segmenting time point 1 of %d.", nT ) );
+				try
+				{
+					oo = wrapper.run( img, inputAxes, outputType, params );
+				}
+				finally
+				{
+					seriesRun.set( false );
+				}
 			}
 			else
 			{
@@ -115,15 +150,14 @@ public class OmniposePlugin extends ConfigFijiPluginPreviewable< OmniposeConfig 
 				runner.run( params );
 				oo = runner.getOutput();
 			}
-
-			final long endTime1 = System.currentTimeMillis();
-			progress.message( String.format( "Omnipose done in %.1f seconds. Postprocessing outputs...",
-					( endTime1 - startTime ) / 1000. ) );
+			nObjects = oo.nObjects;
+			nTimePoints = nt;
 
 			// To ImagePlus.
 			final ImagePlus[] outputs = Omnipose.toImp( oo );
 
 			// Post-process the outputs.
+			progress.message( "Postprocessing outputs..." );
 			for ( final ImagePlus out : outputs )
 				postProcessOuput( input, out );
 
@@ -153,7 +187,12 @@ public class OmniposePlugin extends ConfigFijiPluginPreviewable< OmniposeConfig 
 			imp.setRoi( roi );
 			progress.clear();
 			final long endTime2 = System.currentTimeMillis();
-			progress.message( String.format( "Done in %.1f seconds.", ( endTime2 - startTime ) / 1000. ) );
+			if ( nObjects >= 0 && nTimePoints > 1 )
+				progress.message( String.format( "Omnipose done in %.1f s, %d objects in total across %d time points.", ( endTime2 - startTime ) / 1000., nObjects, nTimePoints ) );
+			else if ( nObjects >= 0 )
+				progress.message( String.format( "Omnipose done in %.1f s, %d objects found.", ( endTime2 - startTime ) / 1000., nObjects ) );
+			else
+				progress.message( String.format( "Done in %.1f s.", ( endTime2 - startTime ) / 1000. ) );
 		}
 	}
 
