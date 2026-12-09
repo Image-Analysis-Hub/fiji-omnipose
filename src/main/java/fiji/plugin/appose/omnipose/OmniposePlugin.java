@@ -1,12 +1,11 @@
 package fiji.plugin.appose.omnipose;
 
-import static fiji.plugin.appose.ApposeUtils.getAxisInfo;
-import static fiji.plugin.appose.ApposeUtils.rawWraps;
 
+import org.scijava.ui.config.fiji.ApposeUtils;
 import org.scijava.ui.config.fiji.ConfigFijiPluginPreviewable;
+import org.scijava.ui.config.fiji.listeners.FijiApposeProgressListener;
 import org.scijava.ui.config.visitors.gui.FrameBuilder.ConfigFrame;
 
-import fiji.plugin.appose.listeners.FijiApposeProgressListener;
 import ij.IJ;
 import ij.ImagePlus;
 import ij.gui.Roi;
@@ -80,8 +79,8 @@ public class OmniposePlugin extends ConfigFijiPluginPreviewable< OmniposeConfig 
 			// Create the runner if it doesn't exist or recreate it.
 			if ( runner == null || !params.torchVersion.equals( previousTorchVersion ) )
 			{
-				listener = new FijiApposeProgressListener( progress, config.getName() );
-				runner = OmniposeRunner.create( listener, params.torchVersion );
+				listener = new FijiApposeProgressListener( progress );
+				runner = OmniposeRunner.create( listener, listener, params.torchVersion );
 				runner.init();
 				previousTorchVersion = params.torchVersion;
 			}
@@ -94,8 +93,8 @@ public class OmniposePlugin extends ConfigFijiPluginPreviewable< OmniposeConfig 
 
 			// Wrap input.
 			@SuppressWarnings( "rawtypes" )
-			final ImgPlus img = rawWraps( input );
-			final AxisInfo inputAxes = getAxisInfo( img );
+			final ImgPlus img = ApposeUtils.rawWraps( input );
+			final AxisInfo inputAxes = ApposeUtils.getAxisInfo( img );
 
 			// Exec.
 			final long nt = inputAxes.nTimePoints( img );

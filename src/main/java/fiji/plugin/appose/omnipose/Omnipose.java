@@ -1,14 +1,17 @@
 package fiji.plugin.appose.omnipose;
 
-import static fiji.plugin.appose.ApposeUtils.getAxisInfo;
-import static fiji.plugin.appose.ApposeUtils.rawWraps;
+import static org.scijava.ui.config.fiji.ApposeUtils.getAxisInfo;
+import static org.scijava.ui.config.fiji.ApposeUtils.rawWraps;
 import static org.scijava.ui.config.fiji.PostProcessUtils.clearOutsideRoi;
 import static org.scijava.ui.config.fiji.PostProcessUtils.transferCalibration;
 import static org.scijava.ui.config.fiji.PostProcessUtils.useGlasbeyDarkLUT;
 
 import java.io.IOException;
+import java.util.function.Consumer;
 
 import org.apposed.appose.BuildException;
+import org.apposed.appose.BuildListener;
+import org.apposed.appose.TaskEvent;
 import org.apposed.appose.TaskException;
 
 import ij.CompositeImage;
@@ -17,7 +20,6 @@ import ij.gui.Roi;
 import ij.process.StackStatistics;
 import net.imagej.ImgPlus;
 import net.imglib2.RandomAccessibleInterval;
-import net.imglib2.appose.util.ApposeTaskListener;
 import net.imglib2.appose.util.AxisInfo;
 import net.imglib2.img.display.imagej.ImageJFunctions;
 import net.imglib2.omnipose.OmniposeOutput;
@@ -33,12 +35,13 @@ public class Omnipose
 	public static ImagePlus[] omnipose(
 			final ImagePlus imp,
 			final OmniposeParameters params,
-			final ApposeTaskListener listener ) throws BuildException, IOException, InterruptedException, TaskException
+			final BuildListener buildListener,
+			final Consumer< TaskEvent > listener ) throws BuildException, IOException, InterruptedException, TaskException
 	{
 		// Execute Omnipose.
 		final ImgPlus input = rawWraps( imp );
 		final AxisInfo inputAxes = getAxisInfo( input );
-		final OmniposeOutput outputs = net.imglib2.omnipose.Omnipose.omnipose( input, inputAxes, params, listener );
+		final OmniposeOutput outputs = net.imglib2.omnipose.Omnipose.omnipose( input, inputAxes, params, buildListener, listener );
 
 		// Post-processing: transfer calibration and clear outside ROI.
 		final ImagePlus[] imps = toImp( outputs );
