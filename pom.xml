@@ -88,17 +88,11 @@
 		<!-- Use Java 21. -->
 		<scijava.jvm.version>21</scijava.jvm.version>
 		<scijava.jvm.build.version>[21,)</scijava.jvm.build.version>
-		<appose.version>0.12.0</appose.version>
+		<appose.version>0.13.0</appose.version>
 	</properties>
 
 
 	<dependencies>
-
-		<dependency>
-			<groupId>fiji.plugin</groupId>
-			<artifactId>fiji-appose</artifactId>
-			<version>0.0.1-SNAPSHOT</version>
-		</dependency>
 			
 		<dependency>
 			<groupId>net.imglib2</groupId>
@@ -109,7 +103,7 @@
 		<dependency>
 			<groupId>org.scijava</groupId>
 			<artifactId>config-ui-fiji</artifactId>
-			<version>0.0.3-SNAPSHOT</version>
+			<version>0.0.4-SNAPSHOT</version>
 		</dependency>
 
 	</dependencies>
