@@ -7,7 +7,7 @@ import org.apposed.appose.TaskEvent;
 import org.scijava.Cancelable;
 import org.scijava.ui.config.fiji.ApposeUtils;
 import org.scijava.ui.config.fiji.ConfigFijiPluginPreviewable;
-import org.scijava.ui.config.fiji.listeners.FijiApposeProgressListener;
+import org.scijava.ui.config.fiji.listeners.ProgressApposeListener;
 import org.scijava.ui.config.visitors.gui.FrameBuilder.ConfigFrame;
 
 import ij.IJ;
@@ -28,7 +28,7 @@ public class OmniposePlugin extends ConfigFijiPluginPreviewable< OmniposeConfig 
 
 	private String previousTorchVersion;
 
-	private FijiApposeProgressListener listener;
+	private ProgressApposeListener listener;
 
 	/**
 	 * Whether a time series is being processed. While true, the per-frame
@@ -98,8 +98,8 @@ public class OmniposePlugin extends ConfigFijiPluginPreviewable< OmniposeConfig 
 			// Create the runner if it doesn't exist or recreate it.
 			if ( runner == null || !params.torchVersion.equals( previousTorchVersion ) )
 			{
-				listener = new FijiApposeProgressListener( progress );
-				final FijiApposeProgressListener l = listener;
+				listener = new ProgressApposeListener( progress );
+				final ProgressApposeListener l = listener;
 				final Consumer< TaskEvent > filteredListener = event -> {
 					final String m = event.message;
 					if ( seriesRun.get() && m != null && ( m.startsWith( "Segmenting..." ) || m.startsWith( "Segmentation done" ) ) )
@@ -228,7 +228,6 @@ public class OmniposePlugin extends ConfigFijiPluginPreviewable< OmniposeConfig 
 				{
 					runner.close();
 					runner = null;
-					listener.close();
 					listener = null;
 				}
 			}
