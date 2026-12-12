@@ -2,8 +2,6 @@ package fiji.plugin.trackmate.omnipose;
 
 import java.util.Map;
 
-import javax.swing.ImageIcon;
-
 import org.scijava.plugin.Plugin;
 
 import fiji.plugin.appose.omnipose.OmniposeTrackMateConfig;
@@ -13,7 +11,6 @@ import fiji.plugin.trackmate.detection.SpotGlobalDetectorFactory;
 import ij.ImagePlus;
 import net.imagej.ImgPlus;
 import net.imglib2.Interval;
-import net.imglib2.omnipose.Omnipose;
 import net.imglib2.type.NativeType;
 import net.imglib2.type.numeric.RealType;
 
@@ -68,12 +65,6 @@ public class OmniposeDetectorFactory< T extends RealType< T > & NativeType< T >,
 	public boolean has3Dsegmentation()
 	{
 		return true;
-	}
-
-	@Override
-	public ImageIcon getIcon()
-	{
-		return Omnipose.omniposeLogo64();
 	}
 
 	@Override
