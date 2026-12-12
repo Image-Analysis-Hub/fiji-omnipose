@@ -23,13 +23,16 @@ public class TrackMateApposeListener implements BuildListener, Consumer< TaskEve
 	@Override
 	public void buildError( final String envName, final String text )
 	{
-		logger.error( "[" + envName + "] " + text + '\n' );
+		if ( text != null && text.contains( "The" ) && text.contains( "environment has been installed." ) )
+			logger.log( "Python environment " + envName + " is ready.\n" );
+		else if ( text.trim().startsWith( "DEBUG" ) || text.trim().startsWith( "INFO" ) )
+			logger.log( text + '\n' );
 	}
 
 	@Override
 	public void buildOutput( final String envName, final String text )
 	{
-		logger.log( "[" + envName + "] " + text + '\n' );
+		logger.setStatus( "[" + envName + "] " + text + '\n' );
 	}
 
 	@Override
@@ -63,10 +66,13 @@ public class TrackMateApposeListener implements BuildListener, Consumer< TaskEve
 			{
 			case CRASH:
 			case FAILURE:
-				logger.error( event.responseType + " - " + event.message );
+				logger.error( event.responseType + " - " + event.message + '\n' );
+				break;
+			case UPDATE:
+				logger.setStatus( event.message );
 				break;
 			default:
-				logger.log( event.responseType + " - " + event.message );
+				logger.log( event.responseType + " - " + event.message + '\n' );
 			}
 		}
 		if ( event.maximum > 0 )
