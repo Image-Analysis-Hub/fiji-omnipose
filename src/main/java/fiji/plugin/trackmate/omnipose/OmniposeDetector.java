@@ -44,7 +44,7 @@ public class OmniposeDetector< T extends RealType< T > & NativeType< T > >
 
 	private final Interval interval;
 
-	private final Logger logger = Logger.VOID_LOGGER;
+	private Logger logger = Logger.VOID_LOGGER;
 
 	private final String baseErrorMessage;
 
@@ -242,6 +242,14 @@ public class OmniposeDetector< T extends RealType< T > & NativeType< T > >
 	public long getProcessingTime()
 	{
 		return processingTime;
+	}
+
+	// --- SpotGlobalDetector methods ---
+
+	@Override
+	public void setLogger( final Logger logger )
+	{
+		this.logger = logger;
 	}
 
 	// --- org.scijava.Cancelable methods ---
