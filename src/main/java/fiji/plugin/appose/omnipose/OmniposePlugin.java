@@ -21,7 +21,7 @@ import net.imglib2.omnipose.OmniposeRunner;
 import net.imglib2.omnipose.OmniposeRunnerWrapper;
 import net.imglib2.type.numeric.integer.UnsignedShortType;
 
-public class OmniposePlugin extends ConfigFijiPluginPreviewable< OmniposeConfig > implements Cancelable
+public class OmniposePlugin extends ConfigFijiPluginPreviewable< OmniposePluginConfig > implements Cancelable
 {
 
 	private OmniposeRunner runner;
@@ -38,7 +38,7 @@ public class OmniposePlugin extends ConfigFijiPluginPreviewable< OmniposeConfig 
 	 */
 	private final AtomicBoolean seriesRun = new AtomicBoolean( false );
 
-	protected OmniposeParameters toParams( final OmniposeConfig config )
+	public static OmniposeParameters toParams( final OmniposeBaseConfig config )
 	{
 		final String selection = config.builtinOrCustom().getSelection().getKey();
 		final boolean isBuiltin = selection.equals( "BUILTIN_MODEL" );
@@ -55,7 +55,9 @@ public class OmniposePlugin extends ConfigFijiPluginPreviewable< OmniposeConfig 
 				.maskThreshold( config.maskThreshold().getValue() )
 				.flowThreshold( config.flowThreshold().getValue() )
 				.tileOverlap( config.tileOverlap().getValue() )
-				.computeFlows( config.exportFlows().getValue() )
+				.computeFlows( ( config instanceof OmniposePluginConfig )
+						? ( ( OmniposePluginConfig ) config ).exportFlows().getValue()
+						: false )
 				.do3D( config.do3D().getValue() )
 				.stitchThreshold( config.stitchThreshold().getValue() )
 				.nIter( config.nIter().getValue() )
@@ -66,12 +68,12 @@ public class OmniposePlugin extends ConfigFijiPluginPreviewable< OmniposeConfig 
 	}
 
 	@Override
-	protected OmniposeConfig createConfig( final ImagePlus imp )
+	protected OmniposePluginConfig createConfig( final ImagePlus imp )
 	{
 		final int nChannels = imp.getNChannels();
 		final double pixelSize = imp.getCalibration().pixelWidth;
 		final String units = imp.getCalibration().getUnit();
-		return new OmniposeConfig( nChannels, pixelSize, units );
+		return new OmniposePluginConfig( nChannels, pixelSize, units );
 	}
 
 	@SuppressWarnings( "unchecked" )
