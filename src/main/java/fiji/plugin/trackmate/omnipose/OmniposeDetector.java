@@ -7,18 +7,12 @@ import org.apposed.appose.TaskException;
 import org.scijava.Cancelable;
 import org.scijava.ui.config.fiji.ApposeUtils;
 
-import fiji.plugin.appose.omnipose.Omnipose;
 import fiji.plugin.appose.omnipose.OmniposePlugin;
 import fiji.plugin.appose.omnipose.OmniposeTrackMateConfig;
 import fiji.plugin.trackmate.Logger;
-import fiji.plugin.trackmate.Settings;
-import fiji.plugin.trackmate.Spot;
 import fiji.plugin.trackmate.SpotCollection;
-import fiji.plugin.trackmate.TrackMate;
-import fiji.plugin.trackmate.detection.LabelImageDetectorFactory;
+import fiji.plugin.trackmate.detection.DetectionUtils;
 import fiji.plugin.trackmate.detection.SpotGlobalDetector;
-import fiji.plugin.trackmate.detection.ThresholdDetectorFactory;
-import ij.ImagePlus;
 import net.imagej.ImgPlus;
 import net.imagej.axis.Axes;
 import net.imagej.axis.AxisType;
@@ -44,6 +38,12 @@ public class OmniposeDetector< T extends RealType< T > & NativeType< T > >
 
 	private final Interval interval;
 
+	/**
+	 * The interval as given by TrackMate, with the channel axis missing: this
+	 * is the axis space of the label output of Omnipose.
+	 */
+	private final Interval intervalLabels;
+
 	private Logger logger = Logger.VOID_LOGGER;
 
 	private final String baseErrorMessage;
@@ -62,8 +62,6 @@ public class OmniposeDetector< T extends RealType< T > & NativeType< T > >
 
 	private int numThreads;
 
-	private TrackMate cancelable = null;
-
 	public OmniposeDetector(
 			final ImgPlus< T > img,
 			final Interval interval,
@@ -72,6 +70,7 @@ public class OmniposeDetector< T extends RealType< T > & NativeType< T > >
 		this.img = img;
 		this.config = config;
 		this.baseErrorMessage = "[Omnipose Detector] ";
+		this.intervalLabels = interval;
 		/*
 		 * Preprocess the interval. TrackMate gives us an interval where the
 		 * C-axis is missing. But we needs it.
@@ -110,7 +109,6 @@ public class OmniposeDetector< T extends RealType< T > & NativeType< T > >
 		final long start = System.currentTimeMillis();
 		isCanceled = false;
 		cancelReason = null;
-		cancelable = null;
 
 		// Convert config to Cellpose parameters.
 		final OmniposeParameters params = OmniposePlugin.toParams( config );
@@ -133,7 +131,7 @@ public class OmniposeDetector< T extends RealType< T > & NativeType< T > >
 			if ( axisInfo.nTimePoints( input ) > 1 )
 			{
 				final OmniposeRunnerWrapper wrapper = new OmniposeRunnerWrapper(
-						runner, d -> logger.setProgress( d ), () -> isCanceled() );
+						runner, logger::setProgress, this::isCanceled );
 				output = wrapper.run( input, axisInfo, outputType, params );
 			}
 			else
@@ -172,46 +170,24 @@ public class OmniposeDetector< T extends RealType< T > & NativeType< T > >
 			return false;
 		}
 
-		// Post-process the label output.
-
-		// Configure a TrackMate that can run on the label output.
-		final ImagePlus[] outputs = Omnipose.toImp( output );
-		final ImagePlus labelsImp = outputs[ 0 ];
-		ApposeUtils.copyCalibration( img, labelsImp );
-
-		final Settings settings = new Settings( labelsImp );
-		settings.detectorFactory = new LabelImageDetectorFactory<>();
-		settings.detectorSettings = settings.detectorFactory.getDefaultSettings();
-		settings.detectorSettings.put( ThresholdDetectorFactory.KEY_SIMPLIFY_CONTOURS, config.simplifyContours().getValue() );
-		settings.detectorSettings.put( ThresholdDetectorFactory.KEY_SMOOTHING_SCALE, config.smoothingScale().getValue() );
-
-		// Run it.
-		final TrackMate trackmate = new TrackMate( settings );
-		this.cancelable = trackmate;
-		trackmate.setNumThreads( numThreads );
-		trackmate.getModel().setLogger( logger );
-		if ( !trackmate.execDetection() )
+		// Post-process the label output: detect spots on the labels.
+		try
 		{
-			errorMessage = baseErrorMessage + "Failed to post-process the Omnipose output:\n"
-					+ trackmate.getErrorMessage() + '\n';
+			this.spots = DetectionUtils.fromLabels(
+					ApposeUtils.toImgPlus( output.labels, output.axesLabels, img ),
+					intervalLabels,
+					config.simplifyContours().getValue(),
+					config.smoothingScale().getValue(),
+					numThreads,
+					this::isCanceled, logger );
+		}
+		catch ( final IllegalStateException e )
+		{
+			errorMessage = baseErrorMessage + e.getMessage() + '\n';
 			return false;
 		}
-		final SpotCollection lSpots = trackmate.getModel().getSpots();
 
-		// Shift the spots to account for the interval we processed.
-		final double[] origin = new double[ img.numDimensions() ];
-		for ( int d = 0; d < img.numDimensions(); d++ )
-			origin[ d ] = interval.min( d ) * img.averageScale( d );
-		final int t0 = ( axisInfo.nTimePoints( input ) >= 0 ) ? ( int ) interval.min( axisInfo.t() ) : 0;
-		for ( final Spot spot : lSpots.iterable( false ) )
-		{
-			spot.move( origin );
-			spot.putFeature( Spot.FRAME,  spot.getFeature( Spot.FRAME )+ t0 );
-		}
-		this.spots = SpotCollection.fromCollection( lSpots.iterable( false ) );
-		
 		this.processingTime = System.currentTimeMillis() - start;
-		cancelable = null;
 		return true;
 	}
 
@@ -265,8 +241,6 @@ public class OmniposeDetector< T extends RealType< T > & NativeType< T > >
 	{
 		isCanceled = true;
 		cancelReason = reason;
-		if ( cancelable != null )
-			cancelable.cancel( reason );
 	}
 
 	@Override
