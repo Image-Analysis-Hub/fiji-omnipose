@@ -170,6 +170,14 @@ public class OmniposeDetector< T extends RealType< T > & NativeType< T > >
 			return false;
 		}
 
+		if ( output == null )
+		{
+			// Canceled early.
+			this.spots = new SpotCollection();
+			this.processingTime = System.currentTimeMillis() - start;
+			return true;
+		}
+
 		// Post-process the label output: detect spots on the labels.
 		try
 		{
