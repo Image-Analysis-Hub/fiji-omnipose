@@ -18,6 +18,7 @@
 	<name>Fiji Omnipose</name>
 	<description>Running Omnipose with a Fiji plugin based on Appose.</description>
 	<inceptionYear>2026</inceptionYear>
+	<url>https://github.com/Image-Analysis-Hub/Fiji-Omnipose</url>
 	<organization>
 		<name>My Company</name>
 		<url>http://mycompany.com/</url>
@@ -88,28 +89,28 @@
 		<!-- Use Java 21. -->
 		<scijava.jvm.version>21</scijava.jvm.version>
 		<scijava.jvm.build.version>[21,)</scijava.jvm.build.version>
-		<appose.version>0.12.0</appose.version>
+		<appose.version>0.13.0</appose.version>
 	</properties>
 
 
 	<dependencies>
-
-		<dependency>
-			<groupId>fiji.plugin</groupId>
-			<artifactId>fiji-appose</artifactId>
-			<version>0.0.1-SNAPSHOT</version>
-		</dependency>
 			
 		<dependency>
 			<groupId>net.imglib2</groupId>
 			<artifactId>imglib2-omnipose</artifactId>
-			<version>0.0.1-SNAPSHOT</version>
+			<version>0.3.0</version>
 		</dependency>
 
 		<dependency>
 			<groupId>org.scijava</groupId>
 			<artifactId>config-ui-fiji</artifactId>
-			<version>0.0.3-SNAPSHOT</version>
+			<version>0.1.0</version>
+		</dependency>
+
+		<dependency>
+			<groupId>sc.fiji</groupId>
+			<artifactId>TrackMate</artifactId>
+			<version>9.0.0-beta-1</version>
 		</dependency>
 
 	</dependencies>

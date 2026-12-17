@@ -1,8 +1,5 @@
 package fiji.plugin.appose.omnipose;
 
-import javax.swing.ImageIcon;
-
-import org.scijava.ui.config.Configurator;
 import org.scijava.ui.config.Parameters.BooleanParam;
 import org.scijava.ui.config.Parameters.ChoiceParam;
 import org.scijava.ui.config.Parameters.DoubleParam;
@@ -10,9 +7,10 @@ import org.scijava.ui.config.Parameters.EnumParam;
 import org.scijava.ui.config.Parameters.IntParam;
 import org.scijava.ui.config.Parameters.PathParam;
 
+import fiji.plugin.trackmate.util.config.TrackMateConfigurator;
 import net.imglib2.omnipose.OmniposeBuiltinModels;
 
-public class OmniposeConfig extends Configurator
+public class OmniposeBaseConfig extends TrackMateConfigurator
 {
 
 	private final EnumParam< OmniposeBuiltinModels > builtinModel;
@@ -39,19 +37,13 @@ public class OmniposeConfig extends Configurator
 
 	private final DoubleParam stitchThreshold;
 
-	private final BooleanParam exportROIs;
-
-	private final BooleanParam exportLabels;
-
-	private final BooleanParam exportFlows;
-
 	private final BooleanParam useGpu;
 
 	private final ChoiceParam torchVersion;
 
 	private final IntParam channel;
 
-	public OmniposeConfig( final int nChannels, final double pixelSize, final String units )
+	public OmniposeBaseConfig( final int nChannels, final double pixelSize, final String units )
 	{
 		super( "Omnipose", "https://imagej.net/plugins/fiji-omnipose" );
 
@@ -208,38 +200,6 @@ public class OmniposeConfig extends Configurator
 				.get();
 
 		/*
-		 * Export group.
-		 */
-
-		this.exportROIs = addBooleanParameter()
-				.key( "EXPORT_ROIS" )
-				.name( "Export ROIs" )
-				.help( "If set, ROIs will be computed from the labels output and added to the input image." )
-				.defaultValue( true )
-				.get();
-
-		this.exportLabels = addBooleanParameter()
-				.key( "EXPORT_LABELS" )
-				.name( "Export label image" )
-				.help( "If set, the label image will be shown." )
-				.defaultValue( false )
-				.get();
-
-		this.exportFlows = addBooleanParameter()
-				.key( "EXPORT_FLOWS" )
-				.name( "Export flows" )
-				.help( "If set, the Cellpose flows will be shown as a 3-channel image" )
-				.defaultValue( false )
-				.get();
-
-		addGroup( "Export options" )
-				.add( exportROIs )
-				.add( exportLabels )
-				.add( exportFlows )
-				.collapsed( false )
-				.get();
-
-		/*
 		 * GPU stuff.
 		 */
 
@@ -266,7 +226,8 @@ public class OmniposeConfig extends Configurator
 				.collapsed( true )
 				.get();
 
-		addIcon( new ImageIcon( this.getClass().getResource( "/logo3.png" ) ).getImage() );
+		addIcon( net.imglib2.omnipose.Omnipose.omniposeLogo64().getImage() );
+//		addIcon( net.imglib2.omnipose.Omnipose.omniposeLogo().getImage() );
 	}
 
 	public EnumParam< OmniposeBuiltinModels > builtinModel()
@@ -307,21 +268,6 @@ public class OmniposeConfig extends Configurator
 	public IntParam minSize()
 	{
 		return minSize;
-	}
-
-	public BooleanParam exportROIs()
-	{
-		return exportROIs;
-	}
-
-	public BooleanParam exportLabels()
-	{
-		return exportLabels;
-	}
-
-	public BooleanParam exportFlows()
-	{
-		return exportFlows;
 	}
 
 	public BooleanParam normalize()
