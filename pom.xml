@@ -90,6 +90,11 @@
 		<scijava.jvm.version>21</scijava.jvm.version>
 		<scijava.jvm.build.version>[21,)</scijava.jvm.build.version>
 		<appose.version>0.13.0</appose.version>
+
+		<!-- If we don't do this, mvn javadoc:javadoc fails because of
+        Anisotropic_Diffusion_2D (bad naming, does not like the '2D' at the end),
+        which is a depdency of Labkit.' -->
+		<maven.javadoc.failOnError>false</maven.javadoc.failOnError>
 	</properties>
 
 
