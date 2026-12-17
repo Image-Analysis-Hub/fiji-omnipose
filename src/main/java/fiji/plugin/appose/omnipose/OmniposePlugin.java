@@ -14,7 +14,7 @@ import ij.IJ;
 import ij.ImagePlus;
 import ij.gui.Roi;
 import net.imagej.ImgPlus;
-import net.imglib2.appose.util.AxisInfo;
+import net.imglib2.appose.utils.AxisInfo;
 import net.imglib2.omnipose.OmniposeOutput;
 import net.imglib2.omnipose.OmniposeParameters;
 import net.imglib2.omnipose.OmniposeRunner;

@@ -20,7 +20,7 @@ import net.imglib2.FinalInterval;
 import net.imglib2.Interval;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.algorithm.MultiThreaded;
-import net.imglib2.appose.util.AxisInfo;
+import net.imglib2.appose.utils.AxisInfo;
 import net.imglib2.omnipose.OmniposeOutput;
 import net.imglib2.omnipose.OmniposeParameters;
 import net.imglib2.omnipose.OmniposeRunner;

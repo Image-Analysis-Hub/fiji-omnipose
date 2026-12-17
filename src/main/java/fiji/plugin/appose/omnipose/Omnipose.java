@@ -20,7 +20,7 @@ import ij.gui.Roi;
 import ij.process.StackStatistics;
 import net.imagej.ImgPlus;
 import net.imglib2.RandomAccessibleInterval;
-import net.imglib2.appose.util.AxisInfo;
+import net.imglib2.appose.utils.AxisInfo;
 import net.imglib2.img.display.imagej.ImageJFunctions;
 import net.imglib2.omnipose.OmniposeOutput;
 import net.imglib2.omnipose.OmniposeParameters;
